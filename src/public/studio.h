@@ -43,6 +43,13 @@ struct virtualmodel_t;
 struct vertexFileHeader_t;
 struct thinModelVertices_t;
 
+// .mdl files are authored using 32-bit pointer sizes and alignment. On 64-bit
+// builds the corresponding runtime structs are larger, so arrays embedded in
+// the file must be walked using the on-disk element sizes instead of sizeof().
+// These values match sizeof(mstudiomesh_t)/sizeof(mstudiomodel_t) on 32-bit.
+#define STUDIO_MESH_FILE_SIZE	0x74
+#define STUDIO_MODEL_FILE_SIZE	0x94
+
 namespace OptimizedModel
 {
 	struct StripHeader_t;
@@ -1331,7 +1338,7 @@ struct mstudiomodel_t
 
 	int					nummeshes;	
 	int					meshindex;
-	inline mstudiomesh_t *pMesh( int i ) const { return (mstudiomesh_t *)(((byte *)this) + meshindex) + i; };
+	inline mstudiomesh_t *pMesh( int i ) const { return (mstudiomesh_t *)(((byte *)this) + meshindex + i * STUDIO_MESH_FILE_SIZE); };
 
 	// cache purposes
 	int					numvertices;		// number of unique vertices/normals/texcoords
@@ -1743,7 +1750,7 @@ struct mstudiobodyparts_t
 	int					nummodels;
 	int					base;
 	int					modelindex; // index into models array
-	inline mstudiomodel_t *pModel( int i ) const { return (mstudiomodel_t *)(((byte *)this) + modelindex) + i; };
+	inline mstudiomodel_t *pModel( int i ) const { return (mstudiomodel_t *)(((byte *)this) + modelindex + i * STUDIO_MODEL_FILE_SIZE); };
 };
 
 
