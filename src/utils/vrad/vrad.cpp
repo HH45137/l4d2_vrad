@@ -363,7 +363,7 @@ MAKE FACES
 WindingFromFace
 =============
 */
-winding_t	*WindingFromFace (dface_t *f, Vector& origin )
+winding_t	*WindingFromFace (dface_t *f, Vector const &origin )
 {
 	int			i;
 	int			se;

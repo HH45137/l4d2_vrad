@@ -239,9 +239,11 @@ typedef unsigned char BYTE;
 typedef unsigned char byte;
 typedef unsigned short word;
 
-#ifndef POSIX
-typedef unsigned int uintptr_t;
-#else
+// The Windows SDK already declares uintptr_t. Redefining it breaks 64-bit
+// builds, so only provide it when the platform headers do not.
+#if defined(POSIX)
+#include <stdint.h>
+#elif !defined(_WINTPTR_T_DEFINED) && !defined(_UINTPTR_T_DEFINED) && !defined(__UINTPTR_T_DEFINED)
 #include <stdint.h>
 #endif
 
@@ -262,7 +264,9 @@ typedef __int32 vec_t_as_gpr; // a general purpose register type equal in size t
 template <typename T>
 inline T AlignValue( T val, unsigned alignment )
 {
-	return (T)( ( (uintptr_t)val + alignment - 1 ) & ~( alignment - 1 ) );
+	// The mask must be built in pointer width. A 32 bit mask would clear the
+	// upper half of a 64 bit pointer.
+	return (T)( ( (uintptr_t)val + alignment - 1 ) & ~( (uintptr_t)alignment - 1 ) );
 }
 
 

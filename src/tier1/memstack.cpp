@@ -199,7 +199,7 @@ int CMemoryStack::GetSize()
 
 //-------------------------------------
 
-bool CMemoryStack::CommitTo( byte *pNextAlloc ) RESTRICT
+bool CMemoryStack::CommitTo( byte *pNextAlloc ) 
 {
 #ifdef _X360
 	if ( m_bPhysical )

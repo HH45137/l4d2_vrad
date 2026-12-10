@@ -1,4 +1,4 @@
-//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
+//===== Copyright ï¿½ 1996-2005, Valve Corporation, All rights reserved. ======//
 //
 // Purpose: 
 //
@@ -295,24 +295,9 @@ void inline SinCos( float radians, float *sine, float *cosine )
 {
 #if defined( _X360 )
 	XMScalarSinCos( sine, cosine, radians );
-#elif defined( MSVC )
-	_asm
-	{
-		fld		DWORD PTR [radians]
-		fsincos
-
-		mov edx, DWORD PTR [cosine]
-		mov eax, DWORD PTR [sine]
-
-		fstp DWORD PTR [edx]
-		fstp DWORD PTR [eax]
-	}
-#elif defined( POSIX )
-	register double __cosr, __sinr;
- 	__asm __volatile__ ("fsincos" : "=t" (__cosr), "=u" (__sinr) : "0" ((double)radians));
-
-  	*sine = __sinr;
-  	*cosine = __cosr;
+#else
+	*sine = sinf( radians );
+	*cosine = cosf( radians );
 #endif
 }
 
@@ -1075,7 +1060,7 @@ inline float SimpleSplineRemapValClamped( float val, float A, float B, float C, 
 	return C + (D - C) * SimpleSpline( cVal );
 }
 
-FORCEINLINE int RoundFloatToInt(float f)
+FORCEINLINE int RoundFloatToInt( float f )
 {
 #if defined( _X360 )
 #ifdef Assert
@@ -1089,22 +1074,10 @@ FORCEINLINE int RoundFloatToInt(float f)
 	flResult = __fctiw( f );
 	return pResult[1];
 #else // !X360
-	int nResult;
-#if defined( _WIN32 )
-	__asm
-	{
-		fld f
-		fistp nResult
-	}
-#else
-	__asm __volatile__ (
-		"fistpl %0;": "=m" (nResult): "t" (f) : "st"
-	);
-#endif
-	return nResult;
+	// Round to the nearest integer.
+	return (int)floorf( f + 0.5f );
 #endif
 }
-
 FORCEINLINE unsigned char RoundFloatToByte(float f)
 {
 #if defined( _X360 )
@@ -1124,35 +1097,18 @@ FORCEINLINE unsigned char RoundFloatToByte(float f)
 	return pResult[7];
 
 #else // !X360
-	
-	int nResult;
-
-#if defined( _WIN32 )
-	__asm
-	{
-		fld f
-		fistp nResult
-	}
-#else
-	__asm __volatile__ (
-		"fistpl %0;": "=m" (nResult): "t" (f) : "st"
-	);
-#endif
+	int nResult = (int)floorf( f + 0.5f );
 
 #ifdef Assert
 	Assert( nResult >= 0 && nResult <= 255 );
-#endif 
-	return nResult;
+#endif
+	return (unsigned char)nResult;
 
 #endif
 }
-
 FORCEINLINE unsigned long RoundFloatToUnsignedLong(float f)
 {
 #if defined( _X360 )
-#ifdef Assert
-	Assert( IsFPUControlWordSet() );
-#endif
 	union
 	{
 		double flResult;
@@ -1163,22 +1119,7 @@ FORCEINLINE unsigned long RoundFloatToUnsignedLong(float f)
 	Assert( pIntResult[1] >= 0 );
 	return pResult[1];
 #else  // !X360
-	
-	unsigned char nResult[8];
-
-#if defined( _WIN32 )
-	__asm
-	{
-		fld f
-		fistp       qword ptr nResult
-	}
-#else
-	__asm __volatile__ (
-		"fistpl %0;": "=m" (nResult): "t" (f) : "st"
-	);
-#endif
-
-	return *((unsigned long*)nResult);
+	return (unsigned long)floorf( f + 0.5f );
 #endif
 }
 
@@ -1199,65 +1140,19 @@ FORCEINLINE int Float2Int( float a )
 	flResult = __fctiwz( a );
 	return pResult[1];
 #else  // !X360
-	
-	int RetVal;
-
-#if defined( _WIN32 )
-	int CtrlwdHolder;
-	int CtrlwdSetter;
-	__asm 
-	{
-		fld    a					// push 'a' onto the FP stack
-		fnstcw CtrlwdHolder		// store FPU control word
-		movzx  eax, CtrlwdHolder	// move and zero extend word into eax
-		and    eax, 0xFFFFF3FF	// set all bits except rounding bits to 1
-		or     eax, 0x00000C00	// set rounding mode bits to round towards zero
-		mov    CtrlwdSetter, eax	// Prepare to set the rounding mode -- prepare to enter plaid!
-		fldcw  CtrlwdSetter		// Entering plaid!
-		fistp  RetVal				// Store and converted (to int) result
-		fldcw  CtrlwdHolder		// Restore control word
-	}
-#else
-	RetVal = static_cast<int>( a );
-#endif
-
-	return RetVal;
+	// Truncate towards zero.
+	return (int)a;
 #endif
 }
 
 // Over 15x faster than: (int)floor(value)
 inline int Floor2Int( float a )
 {
-   int RetVal;
-
 #if defined( _X360 )
-	RetVal = (int)floor( a );
-#elif defined( MSVC )
-   int CtrlwdHolder;
-   int CtrlwdSetter;
-   __asm 
-   {
-      fld    a					// push 'a' onto the FP stack
-      fnstcw CtrlwdHolder		// store FPU control word
-      movzx  eax, CtrlwdHolder	// move and zero extend word into eax
-      and    eax, 0xFFFFF3FF	// set all bits except rounding bits to 1
-      or     eax, 0x00000400	// set rounding mode bits to round down
-      mov    CtrlwdSetter, eax	// Prepare to set the rounding mode -- prepare to enter plaid!
-      fldcw  CtrlwdSetter		// Entering plaid!
-      fistp  RetVal				// Store floored and converted (to int) result
-      fldcw  CtrlwdHolder		// Restore control word
-   }
-#elif defined( __i386__ )
-	// Convert to int and back, compare, subtract one if too big
-	__m128 a128 = _mm_set_ss(a);
-	RetVal = _mm_cvtss_si32(a128);
-    __m128 rounded128 = _mm_cvt_si2ss(_mm_setzero_ps(), RetVal);
-	RetVal -= _mm_comigt_ss( rounded128, a128 );
+	return (int)floor( a );
 #else
-	RetVal = static_cast<int>( floor(a) );
+	return (int)floorf( a );
 #endif
-
-	return RetVal;
 }
 
 //-----------------------------------------------------------------------------
@@ -1292,35 +1187,11 @@ inline float ClampToMsec( float in )
 // Over 15x faster than: (int)ceil(value)
 inline int Ceil2Int( float a )
 {
-   int RetVal;
-
 #if defined( _X360 )
-	RetVal = (int)ceil( a );
-#elif defined( MSVC )
-   int CtrlwdHolder;
-   int CtrlwdSetter;
-   __asm 
-   {
-      fld    a					// push 'a' onto the FP stack
-      fnstcw CtrlwdHolder		// store FPU control word
-      movzx  eax, CtrlwdHolder	// move and zero extend word into eax
-      and    eax, 0xFFFFF3FF	// set all bits except rounding bits to 1
-      or     eax, 0x00000800	// set rounding mode bits to round down
-      mov    CtrlwdSetter, eax	// Prepare to set the rounding mode -- prepare to enter plaid!
-      fldcw  CtrlwdSetter		// Entering plaid!
-      fistp  RetVal				// Store floored and converted (to int) result
-      fldcw  CtrlwdHolder		// Restore control word
-   }
-#elif defined( __i386__ )
-   // Convert to int and back, compare, add one if too small
-   __m128 a128 = _mm_load_ss(&a);
-   RetVal = _mm_cvtss_si32(a128);
-   __m128 rounded128 = _mm_cvt_si2ss(_mm_setzero_ps(), RetVal);
-   RetVal += _mm_comilt_ss( rounded128, a128 );
+	return (int)ceil( a );
 #else
-   RetVal = static_cast<int>( ceil(a) );
+	return (int)ceilf( a );
 #endif
-	return RetVal;
 }
 
 
@@ -2186,7 +2057,7 @@ inline bool CloseEnough( const Vector &a, const Vector &b, float epsilon = EQUAL
 // Fast compare
 // maxUlps is the maximum error in terms of Units in the Last Place. This 
 // specifies how big an error we are willing to accept in terms of the value
-// of the least significant digit of the floating point number’s 
+// of the least significant digit of the floating point numberï¿½s 
 // representation. maxUlps can also be interpreted in terms of how many 
 // representable floats we are willing to accept between A and B. 
 // This function will allow maxUlps-1 floats between A and B.

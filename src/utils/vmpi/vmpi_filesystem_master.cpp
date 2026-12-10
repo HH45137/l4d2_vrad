@@ -704,10 +704,10 @@ void CMasterMulticastThread::TCP_SendNextChunk( CMulticastFile *pFile, CClientFi
 
 	int chunkLengths[5] =
 	{
-		sizeof( cPacket ),
-		sizeof( pFile->m_Info ),
-		sizeof( m_iCurActiveChunk ),
-		strlen( pFile->GetFilename() ) + 1,
+		(int)sizeof( cPacket ),
+		(int)sizeof( pFile->m_Info ),
+		(int)sizeof( m_iCurActiveChunk ),
+		(int)( strlen( pFile->GetFilename() ) + 1 ),
 		iEndByte - iStartByte
 	};
 	

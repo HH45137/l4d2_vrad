@@ -131,8 +131,8 @@ DECLARE_FIELD_SIZE( FIELD_MATERIALINDEX,	sizeof(int) )
 #define ARRAYSIZE2D(p)		(sizeof(p)/sizeof(p[0][0]))
 #define SIZE_OF_ARRAY(p)	_ARRAYSIZE(p)
 
-#define MACRO_FIELD_OFFSETOF(st,m) ((size_t) ( (char *)&((st *)(0))->m - (char *)0 ))
-#define _FIELD(name,fieldtype,count,flags,mapname,tolerance)		{ fieldtype, #name, MACRO_FIELD_OFFSETOF(classNameTypedef, name), count, flags, mapname, NULL, NULL, NULL, sizeof( ((classNameTypedef *)0)->name ), NULL, 0, tolerance }
+#define MACRO_FIELD_OFFSETOF(st,m) ((int) ( (char *)&((st *)(0))->m - (char *)0 ))
+#define _FIELD(name,fieldtype,count,flags,mapname,tolerance)		{ fieldtype, #name, MACRO_FIELD_OFFSETOF(classNameTypedef, name), count, flags, mapname, NULL, NULL, NULL, (int)sizeof( ((classNameTypedef *)0)->name ), NULL, 0, tolerance }
 #define DEFINE_FIELD_NULL	{ FIELD_VOID,0,0,0,0,0,0,0,0}
 #define DEFINE_FIELD(name,fieldtype)			_FIELD(name, fieldtype, 1,  FTYPEDESC_SAVE, NULL, 0 )
 

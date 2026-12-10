@@ -16,6 +16,7 @@
 #endif
 
 #include "tier0_strtools.h"
+#include "tier0/cpuidext.h"
 //#include "tier1/strtools.h" // this is included for the definition of V_isspace()
 // NOTE: This has to be the last file included!
 #include "tier0/memdbgon.h"
@@ -24,53 +25,18 @@ const tchar* GetProcessorVendorId();
 
 static bool cpuid(unsigned long function, unsigned long& out_eax, unsigned long& out_ebx, unsigned long& out_ecx, unsigned long& out_edx)
 {
-#if defined(GNUC)
-	asm("mov %%ebx, %%esi\n\t"
-		"cpuid\n\t"
-		"xchg %%esi, %%ebx"
-		: "=a" (out_eax),
-		  "=S" (out_ebx),
-		  "=c" (out_ecx),
-		  "=d" (out_edx)
-		: "a" (function) 
-	);
-	return true;
-#elif defined(_WIN64) || defined(_X360)
+#if defined(_X360)
 	return false;
 #else
-	bool retval = true;
-	unsigned long local_eax, local_ebx, local_ecx, local_edx;
-	_asm pushad;
+	// The intrinsic saves and restores the registers, so no assembly is needed.
+	uint32 eax, ebx, ecx, edx;
+	CPUID( function, eax, ebx, ecx, edx );
 
-	__try
-	{
-        _asm
-		{
-			xor edx, edx		// Clue the compiler that EDX & others is about to be used. 
-			xor ecx, ecx
-			xor ebx, ebx        // <Sergiy> Note: if I don't zero these out, cpuid sometimes won't work, I didn't find out why yet
-            mov eax, function   // set up CPUID to return processor version and features
-								//      0 = vendor string, 1 = version info, 2 = cache info
-            cpuid				// code bytes = 0fh,  0a2h
-            mov local_eax, eax	// features returned in eax
-            mov local_ebx, ebx	// features returned in ebx
-            mov local_ecx, ecx	// features returned in ecx
-            mov local_edx, edx	// features returned in edx
-		}
-    } 
-	__except(EXCEPTION_EXECUTE_HANDLER) 
-	{ 
-		retval = false; 
-	}
-
-	out_eax = local_eax;
-	out_ebx = local_ebx;
-	out_ecx = local_ecx;
-	out_edx = local_edx;
-
-	_asm popad
-
-	return retval;
+	out_eax = eax;
+	out_ebx = ebx;
+	out_ecx = ecx;
+	out_edx = edx;
+	return true;
 #endif
 }
 

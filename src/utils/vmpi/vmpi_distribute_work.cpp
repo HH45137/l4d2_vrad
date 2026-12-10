@@ -101,7 +101,7 @@ int SortByWUCount( const void *elem1, const void *elem2 )
 
 void PrepareDistributeWorkHeader( MessageBuffer *pBuf, unsigned char cSubpacketID )
 {
-	char cPacketID[2] = { g_DSInfo.m_cPacketID, cSubpacketID };
+	char cPacketID[2] = { (char)g_DSInfo.m_cPacketID, (char)cSubpacketID };
 	pBuf->write( cPacketID, 2 );
 	pBuf->write( &g_iCurDSInfo, sizeof( g_iCurDSInfo ) );
 }

@@ -27,30 +27,16 @@
 using namespace std;
 
 // RDTSC Instruction macro
-#define RDTSC(var) \
-_asm RDTSC \
-_asm mov DWORD PTR var,eax \
-_asm mov DWORD PTR var+4,edx
+// RDTSC Instruction macro
+#define RDTSC(var) var = __rdtsc()
 
 // RDPMC Instruction macro
-#define RDPMC(counter, var) \
-_asm mov ecx, counter \
-_asm RDPMC \
-_asm mov DWORD PTR var,eax \
-_asm mov DWORD PTR var+4,edx
+#define RDPMC(counter, var) var = __readpmc(counter)
 
 // RDPMC Instruction macro, for performance counter 1 (ecx = 1)
-#define RDPMC0(var) \
-_asm mov ecx, 0 \
-_asm RDPMC \
-_asm mov DWORD PTR var,eax \
-_asm mov DWORD PTR var+4,edx
+#define RDPMC0(var) var = __readpmc(0)
 
-#define RDPMC1(var) \
-_asm mov ecx, 1 \
-_asm RDPMC \
-_asm mov DWORD PTR var,eax \
-_asm mov DWORD PTR var+4,edx
+#define RDPMC1(var) var = __readpmc(1)
 
 #define EVENT_TYPE(mode) EventType##mode
 #define EVENT_MASK(mode) EventMask##mode

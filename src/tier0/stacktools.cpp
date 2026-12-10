@@ -102,52 +102,13 @@ inline bool ValidStackAddress( void *pAddress, const void *pNoLessThan, const vo
 #pragma auto_inline( off )
 int GetCallStack_Fast( void **pReturnAddressesOut, int iArrayCount, int iSkipCount )
 {
-	//Only tested in windows. This function won't work with frame pointer omission enabled. "vpc /nofpo" all projects
-#if (defined( TIER0_FPO_DISABLED ) || defined( _DEBUG )) &&\
-	(defined( WIN32 ) && !defined( _X360 ))
-	void *pStackCrawlEBP;
-	__asm
-	{
-		mov [pStackCrawlEBP], ebp;
-	}
-
-	void *pNoLessThan = pStackCrawlEBP; //impossible for a valid stack to traverse before this address
-	void *pNoGreaterThan = ((unsigned char *)pNoLessThan) + (1024 * 1024); //standard stack is 1MB. TODO: Get actual stack end address if available since this check isn't foolproof
-
-	/*
-	With frame pointer omission disabled, this should be the pattern all the way up the stack
-	[ebp+00]   Old ebp value
-	[ebp+04]   Return address
-	*/
-
-	int i;
-
-	//skips
-	for( i = 0; i != iSkipCount; ++i )
-	{
-		if( !ValidStackAddress( pStackCrawlEBP, pNoLessThan, pNoGreaterThan ) )
-			return 0;
-
-		pNoLessThan = pStackCrawlEBP;
-		pStackCrawlEBP = *(void **)pStackCrawlEBP; //should be pointing at old ebp value
-	}
-
-	//store
-	for( i = 0; i != iArrayCount; ++i )
-	{
-		if( !ValidStackAddress( pStackCrawlEBP, pNoLessThan, pNoGreaterThan ) )
-			break;
-
-		pReturnAddressesOut[i] = *((void **)pStackCrawlEBP + 1);
-
-		pNoLessThan = pStackCrawlEBP;
-		pStackCrawlEBP = *(void **)pStackCrawlEBP; //should be pointing at old ebp value
-	}
-
-	return i;
-#endif
-
+#if defined( WIN32 ) && !defined( _X360 )
+	// Walking the frame pointer chain needs frame pointers in every function,
+	// which is not guaranteed. The OS helper works on every architecture.
+	return (int)RtlCaptureStackBackTrace( iSkipCount, iArrayCount, pReturnAddressesOut, NULL );
+#else
 	return 0;
+#endif
 }
 #pragma auto_inline( on )
 

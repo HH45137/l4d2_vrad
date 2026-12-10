@@ -134,17 +134,12 @@ extern "C" unsigned long __declspec(dllimport) __stdcall GetCurrentThreadId();
 
 inline void ThreadPause()
 {
-#if defined( __GNUC__ )
-	__asm __volatile("pause");
-#elif defined( _WIN32 ) && !defined( _X360 )
-	__asm pause;
-#elif defined( _X360 )
-	YieldProcessor(); 
-	__asm { or r0,r0,r0 } 
-	YieldProcessor(); 
-	__asm { or r1,r1,r1 } 
+#if defined( _X360 )
+	YieldProcessor();
+	YieldProcessor();
 #else
-#error "implement me"
+	// The intrinsic emits the same spin loop hint without assembly.
+	_mm_pause();
 #endif
 }
 

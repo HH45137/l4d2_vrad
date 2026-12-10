@@ -232,16 +232,9 @@ public:
 #endif
 
         // ReadMSR should work here too, but RDPMC should be faster
-        //ReadMSR(counterPort, int64); 
+        //ReadMSR(counterPort, int64);
 
-        // we need to copy this into a temp for some reason
-        int temp = eventSelectNum;
-        _asm 
-        {
-            mov ecx, temp
-            RDPMC 
-        }
-
+        return __readpmc( eventSelectNum );
     }
 
 

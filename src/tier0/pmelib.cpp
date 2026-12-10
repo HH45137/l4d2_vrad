@@ -424,7 +424,7 @@ double PME::GetCPUClockSpeedSlow(void)
         return m_CPUClockSpeed;
 
     unsigned long start_ms, stop_ms;
-    unsigned long start_tsc,stop_tsc;
+    unsigned long long start_tsc, stop_tsc;
 
     // boosting priority helps with noise. its optional and i dont think
     //  it helps all that much
@@ -438,24 +438,14 @@ double PME::GetCPUClockSpeedSlow(void)
     while (start_ms <= GetTickCount());
 
     // read timestamp (you could use QueryPerformanceCounter in hires mode if you want)
-    __asm
-    {
-        rdtsc
-        mov dword ptr [start_tsc+0],eax
-        mov dword ptr [start_tsc+4],edx
-    }
+    start_tsc = __rdtsc();
 
     // wait for end
     stop_ms = start_ms + 1000; // longer wait gives better resolution
     while (stop_ms > GetTickCount());
 
     // read timestamp (you could use QueryPerformanceCounter in hires mode if you want)
-    __asm
-    {
-        rdtsc
-        mov dword ptr [stop_tsc+0],eax
-        mov dword ptr [stop_tsc+4],edx
-    }
+    stop_tsc = __rdtsc();
 
 
     // normalize priority

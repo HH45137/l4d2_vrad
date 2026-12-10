@@ -9,22 +9,13 @@
 
 #if defined(_WIN32) && !defined(_X360)
 #include "cputopology.h"
+#include "tier0/cpuidext.h"
 #include <stdlib.h>
 #include <crtdbg.h>
 
 #undef malloc
 #undef free
-#ifdef _WIN64
-    // Inline assembly is not supported in 64-bit.  Ideally, we would prefer to
-    // use the __cpuid intrinsic to avoid having to drop to assembly altogether.
-    // However, as of MSVC 9.0, the __cpuid intrinsic does not enable the
-    // ability to set the ECX register, which is required for obtaining certain
-    // extended CPU information.  To overcome these issues, we must call the
-    // Cpuid64() external function, which is written in assembly and located in
-    // the cpuid64.asm file included in this project.  This project contains a build
-    // step that invokes 64-bit MASM on cpuid64.asm when building a 64-bit target.
-    extern "C" void Cpuid64(void* argsPtr);
-#endif
+
 
 //---------------------------------------------------------------------------------
 // Name: ICpuToplogy
@@ -562,32 +553,8 @@ private:
     //-----------------------------------------------------------------------------
     void        UncheckedCall_( FnSet fnSet, DWORD fn )
     {
-#ifdef _WIN64
-            // Inline assembly is not supported in 64-bit.  Ideally, we would prefer to
-            // use the __cpuid intrinsic to avoid having to drop to assembly altogether.
-            // However, as of MSVC 9.0, the __cpuid intrinsic does not enable the
-            // ability to set the ECX register, which is required for obtaining certain
-            // extended CPU information.  To overcome these issues, we must call the
-            // Cpuid64() external function, which is written in assembly and located in
-            // the cpuid64.asm file included in this project.  This project contains a build
-            // step that invokes 64-bit MASM on cpuid64.asm when building a 64-bit target.
-            m_eax = fnSet | fn;
-            m_ecx = 0;
-            Cpuid64(this);
-        #else
-        __asm
-            {
-            mov ecx, 0
-            mov eax, fn
-            or  eax, fnSet
-            cpuid
-            mov edi, this
-            mov [edi].m_eax, eax
-            mov [edi].m_ebx, ebx
-            mov [edi].m_ecx, ecx
-            mov [edi].m_edx, edx
-            }
-#endif
+        // The portable CPUID macro handles every target.
+        CPUID( fnSet | fn, m_eax, m_ebx, m_ecx, m_edx );
     }
 
     // Private Members

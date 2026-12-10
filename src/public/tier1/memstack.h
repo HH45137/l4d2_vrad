@@ -33,7 +33,7 @@ public:
 	int GetMaxSize();
 	int	GetUsed();
 	
-	void *Alloc( unsigned bytes, bool bClear = false ) RESTRICT;
+	void *Alloc( unsigned bytes, bool bClear = false ) ;
 
 	MemoryStackMark_t GetCurrentAllocPoint();
 	void FreeToAllocPoint( MemoryStackMark_t mark, bool bDecommit = true );
@@ -49,7 +49,7 @@ public:
 	bool CommitSize( int );
 
 private:
-	bool CommitTo( byte * ) RESTRICT;
+	bool CommitTo( byte * ) ;
 	void RegisterAllocation();
 	void RegisterDeallocation();
 
@@ -73,7 +73,7 @@ private:
 
 //-------------------------------------
 
-FORCEINLINE void *CMemoryStack::Alloc( unsigned bytes, bool bClear ) RESTRICT
+FORCEINLINE void *CMemoryStack::Alloc( unsigned bytes, bool bClear ) 
 {
 	Assert( m_pBase );
 
@@ -248,7 +248,7 @@ public:
 
 	MemoryStackMark_t GetCurrentAllocPoint() const;
 	void	FreeToAllocPoint( MemoryStackMark_t mark, bool bUnused = true ); // bUnused is for interface compat with CMemoryStack
-	void	*Alloc( size_t nSizeInBytes, bool bClear = false ) RESTRICT;
+	void	*Alloc( size_t nSizeInBytes, bool bClear = false ) ;
 	void	FreeAll( bool bUnused = true ); // bUnused is for interface compat with CMemoryStack
 
 	void	PrintContents();
@@ -277,7 +277,7 @@ private:
 
 //-------------------------------------
 
-FORCEINLINE void *CPhysicalMemoryStack::Alloc( size_t nSizeInBytes, bool bClear ) RESTRICT
+FORCEINLINE void *CPhysicalMemoryStack::Alloc( size_t nSizeInBytes, bool bClear ) 
 {
 	if ( nSizeInBytes )
 	{

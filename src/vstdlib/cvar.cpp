@@ -220,22 +220,22 @@ private:
 #endif
 };
 
-void CCvar::CCVarIteratorInternal::SetFirst( void ) RESTRICT
+void CCvar::CCVarIteratorInternal::SetFirst( void ) 
 {
 	m_hashIter = m_pHash->First();
 }
 
-void CCvar::CCVarIteratorInternal::Next( void ) RESTRICT
+void CCvar::CCVarIteratorInternal::Next( void ) 
 {
 	m_hashIter = m_pHash->Next( m_hashIter );
 }
 
-bool CCvar::CCVarIteratorInternal::IsValid( void ) RESTRICT
+bool CCvar::CCVarIteratorInternal::IsValid( void ) 
 {
 	return m_pHash->IsValidIterator( m_hashIter );
 }
 
-ConCommandBase *CCvar::CCVarIteratorInternal::Get( void ) RESTRICT
+ConCommandBase *CCvar::CCVarIteratorInternal::Get( void ) 
 {
 	Assert( IsValid( ) );
 	return (*m_pHash)[m_hashIter];
@@ -1153,7 +1153,7 @@ CConCommandHash::CCommandHashHandle_t CConCommandHash::FastInsert( ConCommandBas
 //-----------------------------------------------------------------------------
 // Purpose: Remove a given element from the hash.
 //-----------------------------------------------------------------------------
-void CConCommandHash::Remove( CCommandHashHandle_t hHash ) RESTRICT
+void CConCommandHash::Remove( CCommandHashHandle_t hHash ) 
 {
 	HashEntry_t * RESTRICT entry = &m_aDataPool[hHash];
 	HashKey_t iBucket = entry->m_uiKey & kBUCKETMASK ;
@@ -1184,7 +1184,7 @@ void CConCommandHash::RemoveAll( void )
 //-----------------------------------------------------------------------------
 // Find hash entry corresponding to a string name
 //-----------------------------------------------------------------------------
-CConCommandHash::CCommandHashHandle_t CConCommandHash::Find( const char *name, HashKey_t hashkey) const RESTRICT
+CConCommandHash::CCommandHashHandle_t CConCommandHash::Find( const char *name, HashKey_t hashkey) const
 {
 	// hash the "key" - get the correct hash table "bucket"
 	int iBucket = hashkey & kBUCKETMASK;
@@ -1206,7 +1206,7 @@ CConCommandHash::CCommandHashHandle_t CConCommandHash::Find( const char *name, H
 //-----------------------------------------------------------------------------
 // Find a command in the hash.
 //-----------------------------------------------------------------------------
-CConCommandHash::CCommandHashHandle_t CConCommandHash::Find( const ConCommandBase *cmd ) const RESTRICT
+CConCommandHash::CCommandHashHandle_t CConCommandHash::Find( const ConCommandBase *cmd ) const
 {
 	// Set this #if to 1 if the assert at bottom starts whining --
 	// that indicates that a console command is being double-registered,

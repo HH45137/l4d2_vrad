@@ -368,7 +368,7 @@ private:
 
 		// Send it off!
 		SendData_t *pSendData = m_SendDatas[ m_SendDatas.Head() ];
-		WSABUF buf = { pSendData->m_Len, pSendData->m_Payload };
+		WSABUF buf = { (ULONG)pSendData->m_Len, pSendData->m_Payload };
 
 		m_nBytesToTransfer = pSendData->m_Len;
 		m_bWaitingForSendCompletion = true;
@@ -555,7 +555,7 @@ private:
 
 	bool RecvThread_InternalRecv( void *pDest, int destSize, bool bContinuation, bool bWaitingForSize = false )
 	{
-		WSABUF buf = { destSize, (char*)pDest };
+		WSABUF buf = { (ULONG)destSize, (char*)pDest };
 
 		if ( !bContinuation )
 		{
@@ -825,7 +825,7 @@ public:
 		fd_set readSet;
 		readSet.fd_count = 1;
 		readSet.fd_array[0] = m_Socket;
-		TIMEVAL timeVal = {0, milliseconds*1000};
+		TIMEVAL timeVal = {0, (long)(milliseconds*1000)};
 
 		// Wait until it connects.
 		int status = select( 0, &readSet, NULL, NULL, &timeVal );
@@ -987,7 +987,7 @@ public:
 		// Ok, see if we're connected now.
 		if ( !m_bConnected )
 		{
-			TIMEVAL timeVal = { 0, milliseconds*1000 };
+			TIMEVAL timeVal = { 0, (long)(milliseconds*1000) };
 			
 			fd_set writeSet;
 			writeSet.fd_count = 1;

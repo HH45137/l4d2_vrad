@@ -222,13 +222,7 @@ public:
         pme->ReadMSR( counterPort, &value );
 		return value;
 #if 0
-        // we need to copy this into a temp for some reason
-        int temp = m_counter;
-        _asm 
-        {
-            mov ecx, temp
-            RDPMC 
-        }
+        return __readpmc( m_counter );
 #endif
     }
 

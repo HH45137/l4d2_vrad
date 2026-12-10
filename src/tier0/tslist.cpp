@@ -503,7 +503,8 @@ bool RunTSListTests( int nListSize, int nTests )
 	TSLHead_t foo;
 	NOTE_UNUSED( foo );
 #ifdef USE_NATIVE_SLIST
-	int maxSize = ( 1 << (sizeof( foo.Depth ) * 8) ) - 1;
+	// The native list header keeps a 16 bit depth field.
+	int maxSize = ( 1 << 16 ) - 1;
 #else
 	int maxSize = ( 1 << (sizeof( foo.value.Depth ) * 8) ) - 1;
 #endif

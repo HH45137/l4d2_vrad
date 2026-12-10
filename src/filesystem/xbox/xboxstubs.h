@@ -320,12 +320,15 @@ enum XUSER_SIGNIN_STATE
 	eXUserSigninState_SignedInToLive,
 };
 
+// The Windows SDK already provides these pointer sized types on 64 bit.
 #if defined(POSIX)
 typedef size_t ULONG_PTR;
-#else
+#elif !defined(_WIN64)
 typedef _W64 unsigned long ULONG_PTR;
 #endif
+#if !defined(_WIN64) || !defined(DWORD_PTR)
 typedef ULONG_PTR DWORD_PTR, *PDWORD_PTR;
+#endif
 
 
 typedef void * PXOVERLAPPED_COMPLETION_ROUTINE;

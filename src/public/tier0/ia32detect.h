@@ -8,6 +8,9 @@
 #ifndef IA32DETECT_H
 #define IA32DETECT_H
 
+#include <string.h>
+#include "tier0/cpuidext.h"
+
 /*
     This section from http://iss.cs.cornell.edu/ia32.htm
 
@@ -127,18 +130,7 @@ public:
 		{
 			uint32 *t = d + (i - 1) * 4;
 
-			__asm
-			{
-				mov	eax, i;
-				mov esi, t;
-
-				cpuid;
-
-				mov dword ptr [esi + 0x0], eax;
-				mov dword ptr [esi + 0x4], ebx;
-				mov dword ptr [esi + 0x8], ecx;
-				mov dword ptr [esi + 0xC], edx;
-			}
+			CPUID( i, t[0], t[1], t[2], t[3] );
 		}
 
 		if (m >= 1)
@@ -232,14 +224,13 @@ private:
 
 		s1[12] = '\0';
 
-		__asm
 		{
-			xor	eax, eax;
-			cpuid;
-			mov	m, eax;
-			mov dword ptr s1 + 0, ebx;
-			mov dword ptr s1 + 4, edx;
-			mov dword ptr s1 + 8, ecx;
+			uint32 eax, ebx, ecx, edx;
+			CPUID( 0, eax, ebx, ecx, edx );
+			m = eax;
+			memcpy( s1 + 0, &ebx, 4 );
+			memcpy( s1 + 4, &edx, 4 );
+			memcpy( s1 + 8, &ecx, 4 );
 		}
 
 		vendor_name = s1;
@@ -271,16 +262,7 @@ private:
 
 		for (int i = 0; i < count; i++)
 		{
-			__asm
-			{
-				mov	eax, 2;
-				lea esi, d;
-				cpuid;
-				mov [esi + 0x0], eax;
-				mov [esi + 0x4], ebx;
-				mov [esi + 0x8], ecx;
-				mov [esi + 0xC], edx;
-			}
+			CPUID( 2, d[0], d[1], d[2], d[3] );
 
 			if (i == 0)
 				d[0] &= 0xFFFFFF00;
@@ -312,11 +294,10 @@ private:
 	{
 		uint32 m;
 
-		__asm
 		{
-			mov	eax, 0x80000000;
-			cpuid;
-			mov m, eax
+			uint32 eax, ebx, ecx, edx;
+			CPUID( 0x80000000, eax, ebx, ecx, edx );
+			m = eax;
 		}
 
 		if ((m & 0x80000000) != 0)
@@ -327,16 +308,7 @@ private:
 			{
 				uint32 *t = d + (i - 0x80000001) * 4;
 
-				__asm
-				{
-					mov	eax, i;
-					mov	esi, t;
-					cpuid;
-					mov dword ptr [esi + 0x0], eax;
-					mov dword ptr [esi + 0x4], ebx;
-					mov dword ptr [esi + 0x8], ecx;
-					mov dword ptr [esi + 0xC], edx;
-				}
+				CPUID( i, t[0], t[1], t[2], t[3] );
 			}
 
 			if (m >= 0x80000002)

@@ -221,7 +221,8 @@ public:
 	int Count() const
 	{
 #ifdef USE_NATIVE_SLIST
-		return QueryDepthSList( &m_Head );
+		// QueryDepthSList needs a non-const header but does not modify it.
+		return QueryDepthSList( const_cast<PSLIST_HEADER>( &m_Head ) );
 #else
 		return m_Head.value.Depth;
 #endif

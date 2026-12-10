@@ -28,6 +28,7 @@
 
 #include "basetypes.h"
 #include "wchartypes.h"
+#include <float.h>
 #include "tier0/valve_off.h"
 
 #ifdef _WIN32
@@ -385,13 +386,20 @@ typedef void * HINSTANCE;
 #define MAX_PATH  260
 #endif
 
-#ifdef _WIN32
-#define MAX_UNICODE_PATH 32767
-#else
-#define MAX_UNICODE_PATH MAX_PATH
-#endif
-
-#define MAX_UNICODE_PATH_IN_UTF8 MAX_UNICODE_PATH*4
+#ifdef _WIN32
+
+#define MAX_UNICODE_PATH 32767
+
+#else
+
+#define MAX_UNICODE_PATH MAX_PATH
+
+#endif
+
+
+
+#define MAX_UNICODE_PATH_IN_UTF8 MAX_UNICODE_PATH*4
+
 
 
 #ifdef GNUC
@@ -410,14 +418,14 @@ typedef void * HINSTANCE;
 
 // Used to step into the debugger
 #if defined( _WIN32 ) && !defined( _X360 )
-#define DebuggerBreak()  __asm { int 3 }
+#define DebuggerBreak()  __debugbreak()
 #elif defined( _X360 )
 #define DebuggerBreak() DebugBreak()
 #else
 	// On OSX, SIGTRAP doesn't really stop the thread cold when debugging.
 	// So if being debugged, use INT3 which is precise.
 #ifdef OSX
-#define DebuggerBreak()  if ( Plat_IsInDebugSession() ) __asm ( "int $3" ); else { raise(SIGTRAP); }
+#define DebuggerBreak()  raise(SIGTRAP)
 #else
 #define DebuggerBreak()  raise(SIGTRAP)
 #endif
@@ -767,20 +775,16 @@ FORCEINLINE int ieqsel( int x, int y, int a, int b )
 //#define CHECK_FLOAT_EXCEPTIONS 1
 
 #if !defined( _X360 )
-#if defined( _MSC_VER )
 
+// The CRT exposes the x87 control word, so no assembly is needed.
 inline void SetupFPUControlWordForceExceptions()
 {
-	// use local to get and store control word
-	uint16 tmpCtrlW;
-	__asm
-	{
-		fnclex						/* clear all current exceptions */
-		fnstcw word ptr [tmpCtrlW]	/* get current control word */
-		and [tmpCtrlW], 0FCC0h		/* Keep infinity control + rounding control */
-		or [tmpCtrlW], 0230h		/* set to 53-bit, mask only inexact, underflow */
-		fldcw word ptr [tmpCtrlW]	/* put new control word in FPU */
-	}
+	// Clear pending exceptions, keep infinity and rounding control,
+	// then mask everything except inexact and underflow.
+	_clearfp();
+	unsigned int cw = _controlfp( 0, 0 );
+	cw = ( cw & 0x0FCC0 ) | 0x0230;
+	_controlfp( cw, 0xFFFF );
 }
 
 #ifdef CHECK_FLOAT_EXCEPTIONS
@@ -794,33 +798,16 @@ inline void SetupFPUControlWord()
 
 inline void SetupFPUControlWord()
 {
-	// use local to get and store control word
-	uint16 tmpCtrlW;
-	__asm
-	{
-		fnstcw word ptr [tmpCtrlW]	/* get current control word */
-		and [tmpCtrlW], 0FCC0h		/* Keep infinity control + rounding control */
-		or [tmpCtrlW], 023Fh		/* set to 53-bit, mask only inexact, underflow */
-		fldcw word ptr [tmpCtrlW]	/* put new control word in FPU */
-	}
+	// Keep infinity and rounding control, then mask all exceptions.
+	unsigned int cw = _controlfp( 0, 0 );
+	cw = ( cw & 0x0FCC0 ) | 0x023F;
+	_controlfp( cw, 0xFFFF );
 }
 
 #endif
 
 #else
 
-inline void SetupFPUControlWord()
-{
-	__volatile unsigned short int __cw;
-	__asm __volatile ("fnstcw %0" : "=m" (__cw));
-	__cw = __cw & 0x0FCC0;	// keep infinity control, keep rounding mode
-	__cw = __cw | 0x023F;	// set 53-bit, no exceptions
-	__asm __volatile ("fldcw %0" : : "m" (__cw));
-}
-
-#endif // _MSC_VER
-
-#else
 
 #ifdef DBGFLAG_ASSERT
 FORCEINLINE bool IsFPUControlWordSet()
@@ -913,40 +900,23 @@ inline T DWordSwap360Intr( T dw )
 	return output;
 }
 
-#elif defined( _MSC_VER )
-
-#define WordSwap  WordSwapAsm
-#define DWordSwap DWordSwapAsm
-
-#pragma warning(push)
-#pragma warning (disable:4035) // no return value
-
-template <typename T>
-inline T WordSwapAsm( T w )
-{
-   __asm
-   {
-      mov ax, w
-      xchg al, ah
-   }
-}
-
-template <typename T>
-inline T DWordSwapAsm( T dw )
-{
-   __asm
-   {
-      mov eax, dw
-      bswap eax
-   }
-}
-
-#pragma warning(pop)
-
 #else
 
-#define WordSwap  WordSwapC
-#define DWordSwap DWordSwapC
+// The compiler intrinsics cover both widths, so no assembly is needed.
+#define WordSwap  WordSwapIntr
+#define DWordSwap DWordSwapIntr
+
+template <typename T>
+inline T WordSwapIntr( T w )
+{
+	return (T)_byteswap_ushort( (unsigned short)w );
+}
+
+template <typename T>
+inline T DWordSwapIntr( T dw )
+{
+	return (T)_byteswap_ulong( (unsigned long)dw );
+}
 
 #endif
 
@@ -1116,25 +1086,8 @@ inline uint64 Plat_Rdtsc()
 {
 #if defined( _X360 )
 	return ( uint64 )__mftb32();
-#elif defined( _WIN64 )
-	return ( uint64 )__rdtsc();
-#elif defined( _WIN32 )
-  #if defined( _MSC_VER ) && ( _MSC_VER >= 1400 )
-	return ( uint64 )__rdtsc();
-  #else
-    __asm rdtsc;
-	__asm ret;
-  #endif
-#elif defined( __i386__ )
-	uint64 val;
-	__asm__ __volatile__ ( "rdtsc" : "=A" (val) );
-	return val;
-#elif defined( __x86_64__ )
-	uint32 lo, hi;
-	__asm__ __volatile__ ( "rdtsc" : "=a" (lo), "=d" (hi));
-	return ( ( ( uint64 )hi ) << 32 ) | lo;
 #else
-	#error
+	return ( uint64 )__rdtsc();
 #endif
 }
 

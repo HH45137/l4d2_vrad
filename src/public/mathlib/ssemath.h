@@ -62,9 +62,31 @@ typedef __vector4 u32x4; // a VMX register; just a way of making it explicit tha
 
 #else
 
+// MSVC exposes __m128 as a struct, so it accepts operator overloads on it.
+// Clang models __m128 as a vector type, which cannot carry overloaded
+// operators. Wrap it in a thin struct there so both compilers agree.
+#if defined( __clang__ )
+struct fltx4
+{
+	union
+	{
+		__m128 m_v;
+		float m128_f32[4];
+		uint32 m128_u32[4];
+	};
+
+	fltx4() : m_v( _mm_setzero_ps() ) {}
+	fltx4( float a, float b, float c, float d ) : m_v( _mm_setr_ps( a, b, c, d ) ) {}
+	fltx4( __m128 v ) : m_v( v ) {}
+
+	operator __m128() const { return m_v; }
+};
+#else
 typedef __m128 fltx4;
-typedef __m128 i32x4;
-typedef __m128 u32x4;
+#endif
+
+typedef fltx4 i32x4;
+typedef fltx4 u32x4;
 
 #endif
 
@@ -182,17 +204,17 @@ extern const fltx4 g_SIMD_0123;									// 0 1 2 3 as float
 #ifndef ALIGN16_POST
 #define ALIGN16_POST
 #endif
-extern const ALIGN16 int32 g_SIMD_clear_signmask[] ALIGN16_POST;			// 0x7fffffff x 4
-extern const ALIGN16 int32 g_SIMD_signmask[] ALIGN16_POST;				// 0x80000000 x 4
-extern const ALIGN16 int32 g_SIMD_lsbmask[] ALIGN16_POST;				// 0xfffffffe x 4
-extern const ALIGN16 int32 g_SIMD_clear_wmask[] ALIGN16_POST;			// -1 -1 -1 0
-extern const ALIGN16 int32 g_SIMD_ComponentMask[4][4] ALIGN16_POST;		// [0xFFFFFFFF 0 0 0], [0 0xFFFFFFFF 0 0], [0 0 0xFFFFFFFF 0], [0 0 0 0xFFFFFFFF]
-extern const ALIGN16 int32 g_SIMD_AllOnesMask[] ALIGN16_POST;			// ~0,~0,~0,~0
-extern const ALIGN16 int32 g_SIMD_Low16BitsMask[] ALIGN16_POST;			// 0xffff x 4
+extern const ALIGN16 uint32 g_SIMD_clear_signmask[] ALIGN16_POST;			// 0x7fffffff x 4
+extern const ALIGN16 uint32 g_SIMD_signmask[] ALIGN16_POST;				// 0x80000000 x 4
+extern const ALIGN16 uint32 g_SIMD_lsbmask[] ALIGN16_POST;				// 0xfffffffe x 4
+extern const ALIGN16 uint32 g_SIMD_clear_wmask[] ALIGN16_POST;			// -1 -1 -1 0
+extern const ALIGN16 uint32 g_SIMD_ComponentMask[4][4] ALIGN16_POST;		// [0xFFFFFFFF 0 0 0], [0 0xFFFFFFFF 0 0], [0 0 0xFFFFFFFF 0], [0 0 0 0xFFFFFFFF]
+extern const ALIGN16 uint32 g_SIMD_AllOnesMask[] ALIGN16_POST;			// ~0,~0,~0,~0
+extern const ALIGN16 uint32 g_SIMD_Low16BitsMask[] ALIGN16_POST;			// 0xffff x 4
 
 // this mask is used for skipping the tail of things. If you have N elements in an array, and wish
 // to mask out the tail, g_SIMD_SkipTailMask[N & 3] what you want to use for the last iteration.
-extern const int32 ALIGN16 g_SIMD_SkipTailMask[4][4] ALIGN16_POST;
+extern const uint32 ALIGN16 g_SIMD_SkipTailMask[4][4] ALIGN16_POST;
 
 extern const int32 ALIGN16 g_SIMD_EveryOtherMask[];				// 0, ~0, 0, ~0
 // Define prefetch macros.
@@ -2281,20 +2303,12 @@ FORCEINLINE fltx4 ReplicateX4( float flValue )
 FORCEINLINE float SubFloat( const fltx4 & a, int idx )
 {
 	// NOTE: if the output goes into a register, this causes a Load-Hit-Store stall (don't mix fpu/vpu math!)
-#ifndef POSIX
-	return a.m128_f32[ idx ];
-#else
-	return (reinterpret_cast<float const *>(&a))[idx];
-#endif
+	return (reinterpret_cast<float const *>( &( (__m128 const &)a ) ))[idx];
 }
 
 FORCEINLINE float & SubFloat( fltx4 & a, int idx )
 {
-#ifndef POSIX
-	return a.m128_f32[ idx ];
-#else
-	return (reinterpret_cast<float *>(&a))[idx];
-#endif
+	return (reinterpret_cast<float *>( &( (__m128 &)a ) ))[idx];
 }
 
 FORCEINLINE uint32 SubFloatConvertToInt( const fltx4 & a, int idx )
@@ -2304,20 +2318,12 @@ FORCEINLINE uint32 SubFloatConvertToInt( const fltx4 & a, int idx )
 
 FORCEINLINE uint32 SubInt( const fltx4 & a, int idx )
 {
-#ifndef POSIX
-	return a.m128_u32[idx];
-#else
-	return (reinterpret_cast<uint32 const *>(&a))[idx];
-#endif
+	return (reinterpret_cast<uint32 const *>( &( (__m128 const &)a ) ))[idx];
 }
 
 FORCEINLINE uint32 & SubInt( fltx4 & a, int idx )
 {
-#ifndef POSIX
-	return a.m128_u32[idx];
-#else
-	return (reinterpret_cast<uint32 *>(&a))[idx];
-#endif
+	return (reinterpret_cast<uint32 *>( &( (__m128 &)a ) ))[idx];
 }
 
 // Return one in the fastest way -- on the x360, faster even than loading.

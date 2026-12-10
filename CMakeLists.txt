@@ -1,8 +1,13 @@
 cmake_minimum_required(VERSION 3.21)
 project(vrad LANGUAGES C CXX)
 
-if(NOT WIN32 OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "VRAD requires 32-bit MSVC. Use a Visual Studio generator with -A Win32.")
+# VRAD builds two ways: 32-bit with MSVC and 64-bit with clang-cl. Both are
+# supported so their output can be compared.
+if(NOT WIN32)
+    message(FATAL_ERROR "VRAD requires Windows.")
+endif()
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "MSVC|Clang")
+    message(FATAL_ERROR "VRAD requires MSVC or clang-cl.")
 endif()
 
 set(SOURCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -18,12 +23,23 @@ target_include_directories(vrad_build_options INTERFACE
     ${SOURCE_ROOT}/public/tier1
 )
 target_compile_definitions(vrad_build_options INTERFACE
-    WIN32 COMPILER_MSVC COMPILER_MSVC32
+    WIN32 COMPILER_MSVC
     _DLL_EXT=".dll"
     _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS
     PROTECTED_THINGS_DISABLE
 )
-target_compile_options(vrad_build_options INTERFACE /arch:SSE2 /fp:fast /MP)
+target_compile_options(vrad_build_options INTERFACE /fp:fast)
+
+# Options that only make sense on one of the two targets.
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    target_compile_definitions(vrad_build_options INTERFACE COMPILER_MSVC32)
+    # SSE2 is already the default on x64, and clang-cl rejects the flag there.
+    target_compile_options(vrad_build_options INTERFACE /arch:SSE2)
+endif()
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    # clang-cl has no multi file compilation.
+    target_compile_options(vrad_build_options INTERFACE /MP)
+endif()
 include(cmake/foundation.cmake)
 include(cmake/math.cmake)
 include(cmake/tiers.cmake)

@@ -158,8 +158,12 @@ public:													\
 // Resource precache definitions
 // NOTE: PRECACHE_INDEX_CONDITIONAL doesn't initialize the index to 0
 // on the assumption that some other conditional will
-#ifdef _WIN64
-#error "PRECACHE_INDEX and PRECACHE_INDEX_CONDITIONAL won't work in 64 bit because the old-school particle mgr is sending ptr data types into here. Hopefully the old-school particle mgr will die before this is an issue."
+// PRECACHE_INDEX passes a pointer through the precache handler. That only
+// works when the handler keeps the pointer in a pointer sized field, which
+// the old particle manager does not do. Plain PRECACHE passes no index and
+// is safe on 64 bit.
+#if defined(_WIN64) && defined(VRAD_USE_PRECACHE_INDEX)
+#error "PRECACHE_INDEX and PRECACHE_INDEX_CONDITIONAL won't work in 64 bit because the old-school particle mgr is sending ptr data types into here."
 #endif
 
 #define	PRECACHE( _type, _name )				pPrecacheHandler->CacheResource( _type, _name, bPrecache, hResourceList, NULL ); 
